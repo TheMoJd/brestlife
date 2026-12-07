@@ -7,37 +7,37 @@ export $(shell sed 's/=.*//' .env)
 
 # Create the container and start the database
 db_up:
-	docker compose -f compose-postgres.yml up -d
+	docker compose up -d db
 
 # Stop the container
 db_down:
-	docker compose -f compose-postgres.yml down
+	docker compose down
 
 # Restart the container
 db_restart:
-	docker compose -f compose-postgres.yml restart
+	docker compose restart db
 
 # Rebuild the container and start the database
 db_up_and_build:
-	docker compose -f compose-postgres.yml up -d --build
+	docker compose up -d --build db
 
 # Remove the content of the database
 db_clean:
-	docker compose -f compose-postgres.yml exec postgres sh -c 'psql -U $$POSTGRES_USER -d $$POSTGRES_DB -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
+	docker compose exec db sh -c 'psql -U $$POSTGRES_USER -d $$POSTGRES_DB -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;"'
 
-# Backup the database to a file backups/dump.sql
+# Backup the database to a file db/seed/dump.sql
 dump:
-	docker compose -f compose-postgres.yml exec postgres sh -c 'pg_dump -U ${POSTGRES_USER} -d ${POSTGRES_DB} > /backups/dump.sql'
+	docker compose exec db sh -c 'pg_dump -U ${POSTGRES_USER} -d ${POSTGRES_DB} > /docker-entrypoint-initdb.d/dump.sql'
 
-# Restore the database from the file backups/dump.sql
+# Restore the database from the file db/seed/dump.sql
 restore: db_clean
-	docker compose -f compose-postgres.yml exec postgres sh -c 'psql -U $$POSTGRES_USER -d $$POSTGRES_DB < /backups/dump.sql'
+	docker compose exec db sh -c 'psql -U $$POSTGRES_USER -d $$POSTGRES_DB < /docker-entrypoint-initdb.d/dump.sql'
 
 backend_up:
-	docker compose -f docker-compose.dev.yml up -d backend --build
+	docker compose up -d --build backend
 
 frontend_up:
-	docker compose -f docker-compose.dev.yml up -d frontend --build
+	docker compose up -d --build frontend
 
 push_backend:
 	docker buildx build --push \

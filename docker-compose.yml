@@ -1,0 +1,67 @@
+# Local stack: PostgreSQL (seeded from db/seed) + Spring Boot API + React front.
+# Usage: cp .env.example .env && docker compose up --build
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: brestlife_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # *.sql files here are loaded on the first start (empty volume only)
+      - ./db/seed:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend.Dockerfile
+    container_name: brestlife_backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_DOMAIN: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB}
+      DB_USERNAME: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION: ${JWT_EXPIRATION}
+      MINIO_URL: ${MINIO_URL}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY}
+      MINIO_BUCKET_NAME: ${MINIO_BUCKET_NAME}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend.Dockerfile
+      secrets:
+        - vite_api_url
+        - vite_google_maps_api_key
+    container_name: brestlife_frontend
+    depends_on:
+      - backend
+    ports:
+      - "5173:5173"
+
+secrets:
+  vite_api_url:
+    environment: VITE_API_URL
+  vite_google_maps_api_key:
+    environment: VITE_GOOGLE_MAPS_API_KEY
+
+volumes:
+  postgres_data:
