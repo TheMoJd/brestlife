@@ -1,161 +1,122 @@
-# Cahier des charges
+# BrestLife
 
-## Présentation de l’équipe
+An all-in-one web platform for students and young people moving to Brest, France: places to visit, internships and student jobs, upcoming events and student deals, gathered in one place with an interactive map.
 
-- **Mathurin Hauville**
-    - BDD, Back-end
-- **Moetez Jaoued**
-    - Back-end, Front-end
-- **Gatien Bertin**
-    - BDD, Front-end
+The API is contract-first: a single OpenAPI spec ([`openapi.yaml`](openapi.yaml)) generates both the Spring Boot interfaces/DTOs and the typed TypeScript client used by the React front end.
 
-## Configuration de l'environnement de développement
+## Features
 
-### Base de données
+- **Discover**: places to visit (heritage, culture, sport) on an interactive Google Maps view
+- **Jobs**: internships, work-study contracts and student jobs in the Brest area
+- **Events**: festivals, fairs and student nights
+- **Deals**: student discounts from local shops and services
+- **Admin back office**: JWT-protected CRUD for every resource, categories and image uploads (S3-compatible storage)
 
-Lancer la base de données :
+## Tech stack
 
-```bash
-make db_up
-```
+| Layer | Technologies |
+|---|---|
+| Front end | React 18, TypeScript, Vite, Tailwind CSS, React Router, `@hey-api/openapi-ts` (generated client), Google Maps JS API |
+| Back end | Java 21, Spring Boot 3.4 (Web, Data JPA, Security, Validation), JWT (jjwt), MapStruct, Lombok, OpenAPI Generator, springdoc |
+| Data | PostgreSQL 17, MinIO (S3-compatible object storage for images) |
+| Ops | Docker, Docker Compose, GitHub Actions, GitHub Container Registry, Docker Swarm |
 
-Restaurer la dernière sauvegarde :
-
-```bash
-make restore
-```
-
-Exporter la base de données
-
-```bash
-make dump
-```
-
-# 1. **Présentation du projet**
-
-## 1.1. Contexte
-
-La ville de Brest propose un environnement riche pour les jeunes (étudiants, nouveaux arrivants, stagiaires…).
-Toutefois, les ressources disponibles se trouvent souvent éparpillées sur différents sites (offres de stages,
-événements, tourisme, etc.).
-
-L’idée est de créer une plateforme « tout-en-un » centralisant toutes les informations utiles pour les étudiants et
-jeunes actifs à Brest :
-
-- Endroits à visiter (tourisme, patrimoine, activités culturelles et sportives)
-- Offres de stages, alternances et jobs étudiants dans la région
-- Agenda des événements (festivals, salons, soirées étudiantes, etc.)
-- Bon plans et réductions possible en tant qu’étudiant à Brest chez différents commerçant et services (restaurant,
-  cinéma, salle de sport, etc.)
-
-## 1.2. Objectifs
-
-- **Centraliser l’information**
-    - Offrir une plateforme unique où les jeunes peuvent trouver rapidement tout ce dont ils ont besoin pour découvrir
-      la ville, faire des recherches de stages et participer à des événements.
-- **Promouvoir la ville de Brest**
-    - Mettre en avant le dynamisme culturel et économique de Brest à travers les activités et opportunités qu’elle
-      propose.
-- **Simplifier l’accès à l’information**
-    - Proposer une interface ergonomique et intuitive facilitant la navigation et la recherche d’informations.
-- **Favoriser l’engagement***
-    - Encourager l’interaction entre les utilisateurs et les acteurs locaux (universités, entreprises, associations,
-      etc.).
-
----
-
-# 2. **Cas d’utilisation (Use Cases)**
-
-**Usager principal** : l’Étudiant / Jeune actif
-
-### **Consulter les lieux à visiter**
-
-- **Description** : l’utilisateur souhaite découvrir les lieux incontournables de Brest (musées, lieux historiques,
-  parcs, etc.).
-- **Acteurs** : utilisateur, module « Découverte ».
-- **Actions** :
-    1. L’utilisateur visualise la rubrique « Découverte ».
-    2. Le système affiche la liste des lieux.
-    3. L’utilisateur peut consulter les détails (horaires, tarifs).
-
-### **Rechercher une offre de stage / alternance**
-
-- **Description** : l’utilisateur souhaite trouver un stage, une alternance ou un job étudiant à Brest et alentours.
-- **Acteurs** : utilisateur, module « Offres d’emplois ».
-- **Actions** :
-    1. L’utilisateur navigue vers la rubrique « Offres d’emplois ».
-    2. Le système affiche la liste des offres présentent actuellement.
-    3. L’utilisateur consulte les offres, postule si possible via un lien.
-
-### **Consulter l’agenda des événements / soirées étudiantes**
-
-- **Description** : l’utilisateur veut connaître les événements festifs, culturels ou sportifs à venir.
-- **Acteurs** : utilisateur, module « Événements »
-- **Actions** :
-    1. L’utilisateur accède à la rubrique « Événements ».
-    2. Le site affiche une liste avec les événements à venir.
-    3. L’utilisateur peut filtrer (type d’événement, date, lieu), et éventuellement s’inscrire ou acheter un billet si
-       un système de billetterie est implémenté.
-
-### **Consulter les bons plans du moments**
-
-- **Description** : l'utilisateur souhaite découvrir les réductions et avantages disponibles pour les étudiants.
-- **Acteurs** : utilisateur, module « Bon plans »
-- **Actions** :
-    1. L'utilisateur accède à la rubrique « Bon plans ».
-    2. Le système affiche la liste des offres et réductions disponibles.
-    3. L'utilisateur peut filtrer par catégorie et consulter les détails de chaque offre.
-
----
-
-# 3. **Diagramme d’architecture : vision globale du système**
+## Architecture
 
 ```mermaid
-
 flowchart LR
-    front["`**Frontend**
-    NextJS`"] -->|3020| back["`**API REST**
-    Java`"]
-    back -->|3306| db[("`BDD
-    PostgreSQL`")]
-    back -->|3021| GoogleMapsApi
+    browser["Browser"] -->|":5173"| front["Front end<br/>React + Vite"]
+    front -->|"REST /api :8080"| back["API<br/>Spring Boot"]
+    back -->|":5432"| db[("PostgreSQL")]
+    back -->|"S3 API"| minio[("MinIO<br/>images")]
+    front -->|"Maps JS API"| gmaps["Google Maps"]
+    spec["openapi.yaml"] -. "generates interfaces + DTOs" .-> back
+    spec -. "generates typed client" .-> front
 ```
 
----
+```
+.
+├── openapi.yaml          # API contract (single source of truth)
+├── backend/              # Spring Boot API (controllers implement generated interfaces)
+├── frontend/             # React + Vite app (src/gen/openapi is generated)
+├── db/seed/dump.sql      # Sample data loaded on the first database start
+├── docker-compose.yml    # Local stack: db + backend + frontend
+├── backend.Dockerfile
+├── frontend.Dockerfile
+└── docs/specifications.md  # Original functional specification (French)
+```
 
-# 4. **Résultat attendu côté Front : spécifications et livrables**
+Read endpoints are public; create, update and delete endpoints require a JWT with the `ADMIN` role (`POST /api/auth/login`).
 
-## 4.1. **Ergonomie & Design**
+## Getting started
 
-1. **Page d’accueil** :
-    - Doit comporter un menu de navigation clair vers :
-        - Découverte
-        - Offres emplois
-        - Événements
-        - Bon plans
-2. **Page « Découverte »** :
-    - Liste des lieux avec photos, description brève, bouton « En savoir plus » pour accéder aux détails.
-    - Option de filtrer (par type, localisation, distance, gratuit / payant…).
-    - Carte intégrée (Google Maps, OpenStreetMap) pour géolocaliser les lieux.
-3. **Page « Offres emplois »** :
-    - Liste des offres en cours actuellement
-    - Option de filtrer (type CDI/CDD/Stage/…, domaine, date de début…).
-    - Fiches détaillées consultable avec contacts, description du poste, lien pour postuler.
-4. **Page « Événements »** :
-    - Vue calendrier et/ou liste.
-    - Fiches événements : date, lieu, organisateur, prix (si payant), durée, lien d’inscription ou d’achat de billet.
-5. **Page « Bon plans » :**
-    - Liste des commerces/services avec description brève des avantages proposés et un lien vers l’offre
-    - Option de filtrer (entité commerce/transport/… , date, réduction)
-6. **Responsive Design** :
-    - Le site doit s’adapter automatiquement aux écrans mobiles, tablettes, ordinateurs.
-    - Navigation et accès aux fonctionnalités simples même sur smartphone (important pour un public étudiant).
+### With Docker Compose
 
-## 4.2. **Exigences techniques**
+Requirements: Docker with Compose v2.23+.
 
-- **Frameworks conseillés** :
-    - Frontend : React, Vite, TS, Tailwind CSS
-    - Backend : Java SpringBoot
-    - **Base de données** :  PostgreSQL
-- **API tierces** :
-    - **Cartographie:** GoogleMapsApi.
+```bash
+cp .env.example .env    # then set JWT_SECRET (openssl rand -base64 32) and your keys
+docker compose up --build
+```
+
+| Service | URL |
+|---|---|
+| Front end | http://localhost:5173 |
+| API | http://localhost:8080/api |
+| Health check | http://localhost:8080/api/health |
+| Swagger UI | http://localhost:8080/swagger-ui/index.html |
+
+On the first start, PostgreSQL loads the sample data from `db/seed/dump.sql`. Image uploads need an S3-compatible endpoint (MinIO or other) configured through the `MINIO_*` variables; the rest of the app works without it.
+
+### Without Docker (development)
+
+```bash
+docker compose up -d db                  # or any PostgreSQL 17 instance
+
+cd backend
+./mvnw spring-boot:run                   # Java 21; reads DB_*, JWT_*, MINIO_* from the environment
+
+cd ../frontend
+npm ci
+npm run generate                         # regenerate the API client after editing openapi.yaml
+npm run dev
+```
+
+The backend regenerates its interfaces and DTOs from `openapi.yaml` on every `mvn compile`.
+
+### Useful Make targets
+
+`make db_up`, `make dump` (export the database to `db/seed/dump.sql`), `make restore` (reset it from that file).
+
+## Environment variables
+
+See [`.env.example`](.env.example) for the full list with placeholder values.
+
+| Variable | Used by | Description |
+|---|---|---|
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | db | Database credentials (the seed expects the role `dev`) |
+| `DB_DOMAIN`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | backend | Database connection |
+| `JWT_SECRET` | backend | Base64-encoded HMAC key, at least 256 bits |
+| `JWT_EXPIRATION` | backend | Token lifetime in milliseconds |
+| `MINIO_URL`, `MINIO_ACCESS_KEY`, `MINIO_SECRET_KEY`, `MINIO_BUCKET_NAME` | backend | Object storage for images |
+| `VITE_API_URL` | frontend (build time) | API base URL, e.g. `http://localhost:8080/api` |
+| `VITE_GOOGLE_MAPS_API_KEY` | frontend (build time) | Google Maps JavaScript API key |
+
+## Quality and CI
+
+- `backend`: `./mvnw test` (unit tests for JWT handling, services and mappers)
+- `frontend`: `npm run lint` and `npm run build`
+- [`ci.yml`](.github/workflows/ci.yml) runs both on every pull request and on every push to `main`.
+- [`prod.deploy.yml`](.github/workflows/prod.deploy.yml) builds both images, pushes them to GHCR and deploys them to a Docker Swarm stack on every push to `release`.
+
+## Team
+
+| Name | Main areas |
+|---|---|
+| Mathurin Hauville | Database, back end |
+| Moetez Jaoued | Back end, front end |
+| Gatien Bertin | Database, front end |
+
+## Context
+
+Built as a three-person team project. The original functional specification (in French) is kept in [`docs/specifications.md`](docs/specifications.md).
