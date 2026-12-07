@@ -82,7 +82,7 @@ export default function DiscoveryPageAdmin() {
 
             if (editingPlace?.id) {
                 // Mise à jour
-                const response = await updatePlaceById({
+                await updatePlaceById({
                     path: {id: editingPlace.id},
                     body: data,
                 });

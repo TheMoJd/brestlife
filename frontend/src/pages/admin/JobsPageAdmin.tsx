@@ -7,9 +7,7 @@ import {
   deleteJobById,
   Job,
   Category,
-  listCategories,
   listCategoriesByType,
-  ListCategoriesByTypeData,
 } from "../../gen/openapi";
 import { useForm } from "react-hook-form";
 import { Edit, Trash2, X } from "lucide-react";

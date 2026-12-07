@@ -23,7 +23,7 @@ export function DiscoveryPage() {
         } else {
           setError('Échec du chargement des lieux.');
         }
-      } catch (err) {
+      } catch {
         setError('Échec du chargement des lieux.');
       } finally {
         setLoading(false);

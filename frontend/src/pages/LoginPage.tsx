@@ -29,7 +29,7 @@ export default function LoginPage() {
       } else {
         setErrorMessage("Email ou mot de passe incorrect");
       }
-    } catch (err) {
+    } catch {
       setErrorMessage("Email ou mot de passe incorrect");
     } finally {
       setIsLoading(false);

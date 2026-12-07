@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import {
   BrowserRouter as Router,
   Routes,
@@ -21,7 +21,7 @@ import  Footer from "./components/Footer";
 import  NavBar  from "./components/NavBar";
 
 // Auth + Admin
-import { AuthProvider, useAuth } from "./contexts/AuthProvider";
+import { useAuth } from "./contexts/AuthProvider";
 import PrivateRoute from "./pages/PrivateRoute";
 import AdminLayout from "./components/AdminLayout";
 import AdminPage from "./pages/admin/AdminPage"; // page d'accueil admin, par ex

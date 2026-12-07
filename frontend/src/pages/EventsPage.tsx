@@ -23,7 +23,7 @@ export function EventsPage() {
                 } else {
                     setError('Response data is undefined');
                 }
-            } catch (error) {
+            } catch {
                 setError('Échec du chargement des événements');
             } finally {
                 setLoading(false);

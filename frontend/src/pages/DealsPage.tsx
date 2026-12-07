@@ -16,7 +16,7 @@ export function DealsPage() {
                 setLoading(true);
                 const { data } = await listDeals();
                 setDeals(data ?? []);
-            } catch (error) {
+            } catch {
                 setError('Erreur lors de la vérification de la santé du serveur');
                 setDeals([]);
             } finally {

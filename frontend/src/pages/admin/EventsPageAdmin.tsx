@@ -73,7 +73,7 @@ export default function EventsPageAdmin() {
 
             if (editingEvent?.id) {
                 // Mise à jour
-                const response = await updateEventById({
+                await updateEventById({
                     path: {id: editingEvent.id},
                     body: data,
                 });
